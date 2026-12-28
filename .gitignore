@@ -1,0 +1,14 @@
+# Firma, contraseñas y enlaces con clave: nunca se suben.
+*.jks
+*.keystore
+keystore.properties
+clave*.txt
+firma/
+secretos*
+.env
+local.properties
+.gradle/
+.kotlin/
+build/
+.idea/
+.DS_Store

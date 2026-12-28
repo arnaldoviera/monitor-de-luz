@@ -1,0 +1,37 @@
+*.iml
+.gradle
+.gradle-user-home/
+.android-user-home/
+/local.properties
+/.idea/
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.kotlin/
+
+# Local project journal maintained during development; not part of the public repository.
+/DEVELOPMENT_NOTES.local.md
+/PROJECT_BRIEF.local.md
+/ORIGINAL_BRIEF.local.txt
+
+# Signing keys, local release configuration, and secrets must never reach GitHub.
+/keystore.properties
+/*.jks
+/*.keystore
+/app/*.jks
+/app/*.keystore
+
+# Temporary UI captures used during local verification.
+/.codex-*.xml
+/.codex-*.png
+/.codex-remote-attachments/
+/.review-evidence/
