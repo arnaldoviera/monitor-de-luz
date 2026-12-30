@@ -12,4 +12,9 @@
 - Enlace del tablero que abre aunque el navegador tenga varias cuentas de Google.
 - Remitente y asunto de los mails con el nombre que le pongas al monitor.
 
+En desarrollo para la 1.1.8-es9 (30 de diciembre de 2026, todavía sin probar en un celular):
+
+- Vigilancia del internet de la casa por wifi y de los datos del chip, con mail cuando fallan y cuando vuelven. Arranca apagada: Ajustes › Tablero y avisos periódicos › Internet y chip.
+- Si el wifi está conectado pero sin internet, el mail, la señal de vida y el tablero hacen un segundo intento por el chip.
+
 Quedan algunos textos en inglés en funciones que este proyecto no usa, como EcoFlow. No se incluyen los documentos ni las herramientas de publicación del proyecto original.

@@ -20,6 +20,9 @@ import com.flossypickle.poweroutagemonitor.integrations.board.OutageBoardPolicy
 import com.flossypickle.poweroutagemonitor.integrations.board.OutageBoardStore
 import com.flossypickle.poweroutagemonitor.integrations.healthcheck.HealthcheckPolicy
 import com.flossypickle.poweroutagemonitor.integrations.healthcheck.HealthcheckStore
+import com.flossypickle.poweroutagemonitor.integrations.internet.InternetCheckPolicy
+import com.flossypickle.poweroutagemonitor.integrations.internet.InternetCheckStore
+import com.flossypickle.poweroutagemonitor.integrations.internet.InternetMonitor
 import com.flossypickle.poweroutagemonitor.monitoring.MonitoringService
 import kotlinx.coroutines.delay
 
@@ -52,6 +55,90 @@ internal fun RemoteSignalsSettingsContent() {
         lastSuccess = board::lastSuccessEpochMs,
         lastError = board::lastError
     )
+    InternetCheckSection()
+}
+
+/** Home internet and SIM data checks: off until the owner turns them on. */
+@Composable
+private fun InternetCheckSection() {
+    val context = LocalContext.current
+    val store = remember { InternetCheckStore(context) }
+    var enabled by remember { mutableStateOf(store.enabled()) }
+    var shortTimes by remember { mutableStateOf(store.shortTimes()) }
+    var refresh by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) { delay(2_000); refresh++ }
+    }
+    val now = remember(refresh) { System.currentTimeMillis() }
+    val wifi = remember(refresh, enabled) { store.link(InternetCheckStore.Kind.WIFI) }
+    val sim = remember(refresh, enabled) { store.link(InternetCheckStore.Kind.SIM) }
+    val stable = remember(refresh, enabled) { store.stableSinceEpochMs() }
+    val manualRunning = remember(refresh) { store.manualRunning(now) }
+    val manualAt = remember(refresh) { store.manualAtEpochMs() }
+    fun save(newEnabled: Boolean, newShortTimes: Boolean) {
+        store.saveSettings(newEnabled, newShortTimes)
+        enabled = newEnabled
+        shortTimes = newShortTimes
+        MonitoringService.refreshScheduledAlerts(context)
+    }
+    ExpandableSettingsSection("Internet y chip", if (enabled) "Activo" else "Apagado") {
+        Text(
+            "Mientras hay luz, prueba cada 30 minutos si el wifi de la casa tiene internet y cada 4 horas " +
+                "si el chip puede mandar avisos. Te avisa por mail cuando algo falla dos veces seguidas " +
+                "y cuando vuelve. El chip gasta muy pocos datos en cada prueba.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
+        )
+        SettingSwitch(
+            title = "Vigilar internet y chip",
+            explanation = "Funciona con el Monitoreo encendido.",
+            checked = enabled,
+            onCheckedChange = { save(it, shortTimes) }
+        )
+        if (enabled) {
+            SettingSwitch(
+                title = "Tiempos cortos de prueba",
+                explanation = "Todo diez veces más rápido, para probar en casa: wifi cada 3 minutos y chip cada 24. Apagalo al terminar.",
+                checked = shortTimes,
+                onCheckedChange = { save(true, it) }
+            )
+            SettingText("Internet de la casa", linkStatus(wifi, now))
+            SettingText("Datos del chip", linkStatus(sim, now))
+            if (stable == null) Text(
+                "En pausa: espera a que la luz esté estable.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
+            )
+        }
+        CompactActions {
+            Button(enabled = !manualRunning, onClick = { InternetMonitor(context).probeNow(); refresh++ }) {
+                Text(if (manualRunning) "Probando…" else "Probar ahora")
+            }
+        }
+        if (!manualRunning && manualAt != null) {
+            SettingText("Prueba de las ${AlertTime.short(manualAt, now)}",
+                "Wifi: ${resultText(store.manualResult(InternetCheckStore.Kind.WIFI), wifi = true)}\n" +
+                    "Chip: ${resultText(store.manualResult(InternetCheckStore.Kind.SIM), wifi = false)}")
+        }
+    }
+}
+
+private fun linkStatus(link: InternetCheckPolicy.Link, nowEpochMs: Long): String {
+    val last = link.lastProbeAtEpochMs ?: return "Todavía sin probar"
+    val at = AlertTime.short(last, nowEpochMs)
+    return when (link.phase) {
+        InternetCheckPolicy.Phase.HEALTHY -> "Bien · $at"
+        InternetCheckPolicy.Phase.SUSPECT -> "Falló una prueba, reintentando · $at"
+        InternetCheckPolicy.Phase.DOWN ->
+            "Caído desde ${AlertTime.short(link.downSinceEpochMs ?: last, nowEpochMs)}"
+    }
+}
+
+private fun resultText(result: InternetCheckPolicy.Result?, wifi: Boolean): String = when (result) {
+    null -> "sin dato"
+    InternetCheckPolicy.Result.OK -> "funciona"
+    InternetCheckPolicy.Result.PORTAL ->
+        if (wifi) "muestra una página del proveedor" else "sin datos: puede faltar saldo"
+    InternetCheckPolicy.Result.NO_INTERNET -> "conectado, sin internet"
+    InternetCheckPolicy.Result.NO_NETWORK -> if (wifi) "no está conectado" else "sin señal de datos"
 }
 
 @Composable

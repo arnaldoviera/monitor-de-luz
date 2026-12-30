@@ -1,5 +1,6 @@
 package com.flossypickle.poweroutagemonitor.integrations.healthcheck
 
+import com.flossypickle.poweroutagemonitor.integrations.internet.NetworkProbe
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -58,25 +59,31 @@ internal class HealthcheckPinger(
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atEpochMs, pendingIntent)
     }
 
-    private fun sendInBackground(url: String) = runAwake(context, "healthcheck-ping") {
+    private fun sendInBackground(url: String) = runAwake(context, "healthcheck-ping", AWAKE_MS) {
         var error: String? = null
         for (attempt in 1..ATTEMPTS) {
-            error = ping(url)
+            error = ping(url, openConnection)
             if (error == null) break
             if (attempt < ATTEMPTS) Thread.sleep(RETRY_DELAY_MS)
+        }
+        if (error == NO_CONNECTION) {
+            // Wifi connected but without internet: one more try through the SIM.
+            error = NetworkProbe.overMobile(context) { network ->
+                ping(url) { network.openConnection(it) as HttpsURLConnection }
+            } ?: error
         }
         // The address may have been changed or removed while this request was running.
         if (store.url() == url) store.recordResult(error, System.currentTimeMillis())
     }
 
     /** Returns null on success, otherwise a short reason. The body never contains names or places. */
-    private fun ping(url: String): String? {
+    private fun ping(url: String, open: (URL) -> HttpsURLConnection): String? {
         var connection: HttpsURLConnection? = null
         return try {
             val monitor = MonitorStore(context)
             val battery = monitor.lastSnapshot()?.batteryPercent?.toString() ?: "?"
             val body = "estado=${monitor.state().phase.name} bateria=$battery%".toByteArray(Charsets.UTF_8)
-            connection = openConnection(URL(url)).apply {
+            connection = open(URL(url)).apply {
                 requestMethod = "POST"
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
@@ -97,7 +104,7 @@ internal class HealthcheckPinger(
                 else -> "Healthchecks.io respondió HTTP $status"
             }
         } catch (_: IOException) {
-            "Sin conexión con Healthchecks.io"
+            NO_CONNECTION
         } finally {
             connection?.disconnect()
         }
@@ -108,5 +115,7 @@ internal class HealthcheckPinger(
         const val ATTEMPTS = 3
         const val TIMEOUT_MS = 10_000
         const val RETRY_DELAY_MS = 5_000L
+        const val AWAKE_MS = 150_000L
+        const val NO_CONNECTION = "Sin conexión con Healthchecks.io"
     }
 }

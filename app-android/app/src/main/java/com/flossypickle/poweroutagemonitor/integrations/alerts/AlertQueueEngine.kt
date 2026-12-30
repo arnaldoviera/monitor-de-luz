@@ -158,6 +158,8 @@ internal object AlertQueueEngine {
         AlertKind.GRID_RECONNECTED -> 3
         AlertKind.SOURCE_UNAVAILABLE, AlertKind.SOURCE_DATA_WARNING -> 0
         AlertKind.SOURCE_RESTORED -> 1
+        AlertKind.INTERNET_DOWN, AlertKind.SIM_DOWN -> 0
+        AlertKind.INTERNET_RESTORED, AlertKind.SIM_RESTORED -> 1
         AlertKind.HEARTBEAT, AlertKind.TEST, AlertKind.CHARGER_RESTORED -> 0
     }
 }

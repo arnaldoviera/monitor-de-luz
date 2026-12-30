@@ -15,8 +15,21 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
+private const val NO_CONNECTION = "Sin conexión con Gmail"
+private const val NO_SECURE_CONNECTION = "No se pudo abrir una conexión segura con Gmail"
+private const val CONNECTION_LOST = "Se cortó la conexión con Gmail"
+
+/** True when nothing was handed to Gmail, so trying again by another route cannot duplicate a mail. */
+internal fun gmailWasNeverReached(result: DeliveryResult): Boolean =
+    result is DeliveryResult.RetryableFailure &&
+        (result.reason == NO_CONNECTION || result.reason == NO_SECURE_CONNECTION)
+
 /** Minimal authenticated SMTP client fixed to Gmail's documented TLS endpoint. */
-internal class GmailSmtpClient(private val deviceName: String) {
+internal class GmailSmtpClient(
+    private val deviceName: String,
+    /** Opens the connection another way, e.g. through the SIM; null uses the phone's default route. */
+    private val openSocket: ((host: String, port: Int, timeoutMs: Int) -> Socket)? = null
+) {
     fun send(
         account: String,
         appPassword: String,
@@ -37,11 +50,11 @@ internal class GmailSmtpClient(private val deviceName: String) {
 
         var plainSocket: Socket? = null
         var tlsSocket: SSLSocket? = null
+        var greeted = false
         return try {
-            plainSocket = Socket().apply {
+            plainSocket = (openSocket?.invoke(HOST, PORT, CONNECT_TIMEOUT_MS) ?: Socket().apply {
                 connect(InetSocketAddress(HOST, PORT), CONNECT_TIMEOUT_MS)
-                soTimeout = READ_TIMEOUT_MS
-            }
+            }).apply { soTimeout = READ_TIMEOUT_MS }
             val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
             tlsSocket = factory.createSocket(plainSocket, HOST, PORT, true) as SSLSocket
             tlsSocket.soTimeout = READ_TIMEOUT_MS
@@ -54,6 +67,7 @@ internal class GmailSmtpClient(private val deviceName: String) {
             val reader = BufferedReader(InputStreamReader(tlsSocket.inputStream, Charsets.US_ASCII))
             val writer = BufferedWriter(OutputStreamWriter(tlsSocket.outputStream, Charsets.US_ASCII))
             expect(readReply(reader), setOf(220))
+            greeted = true
             command(writer, "EHLO fp-grid-monitor.local")
             expect(readReply(reader), setOf(250))
             command(writer, "AUTH LOGIN")
@@ -81,9 +95,9 @@ internal class GmailSmtpClient(private val deviceName: String) {
         } catch (failure: SmtpFailure) {
             GmailSmtpProtocol.failureResult(failure.reply.code, failure.reply.text)
         } catch (_: SSLException) {
-            DeliveryResult.RetryableFailure("No se pudo abrir una conexión segura con Gmail")
+            DeliveryResult.RetryableFailure(if (greeted) CONNECTION_LOST else NO_SECURE_CONNECTION)
         } catch (_: IOException) {
-            DeliveryResult.RetryableFailure("Sin conexión con Gmail")
+            DeliveryResult.RetryableFailure(if (greeted) CONNECTION_LOST else NO_CONNECTION)
         } catch (_: Exception) {
             DeliveryResult.PermanentFailure("Gmail no completó el envío")
         } finally {

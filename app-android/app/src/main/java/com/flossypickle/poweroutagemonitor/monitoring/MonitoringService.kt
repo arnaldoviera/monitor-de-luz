@@ -41,6 +41,7 @@ import com.flossypickle.poweroutagemonitor.integrations.alerts.telegram.Telegram
 import com.flossypickle.poweroutagemonitor.integrations.alerts.telegram.TelegramRemoteActions
 import com.flossypickle.poweroutagemonitor.integrations.board.OutageBoardSync
 import com.flossypickle.poweroutagemonitor.integrations.healthcheck.HealthcheckPinger
+import com.flossypickle.poweroutagemonitor.integrations.internet.InternetMonitor
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
@@ -167,6 +168,7 @@ internal class MonitoringService : Service() {
         OperationalHistoryStore(this).recordMonitoringAlive()
         HealthcheckPinger(this).tick()
         OutageBoardSync(this).tick()
+        InternetMonitor(this).tick()
     }
 
     override fun onDestroy() {
@@ -216,6 +218,7 @@ internal class MonitoringService : Service() {
         DeadlineScheduler(this).cancel()
         MonitoringWatchdog(this).cancel()
         HealthcheckPinger(this).cancel()
+        InternetMonitor(this).cancel()
         com.flossypickle.poweroutagemonitor.integrations.alerts.ScheduledAlertCoordinator(this).stop()
         audibleAlarm.stop()
         if (historyStartRecorded) {

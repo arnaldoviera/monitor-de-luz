@@ -20,7 +20,11 @@ internal object PendingAlertRetention {
             AlertKind.SOURCE_UNAVAILABLE,
             AlertKind.SOURCE_RESTORED,
             AlertKind.CHARGER_RESTORED,
-            AlertKind.SOURCE_DATA_WARNING
+            AlertKind.SOURCE_DATA_WARNING,
+            AlertKind.INTERNET_DOWN,
+            AlertKind.INTERNET_RESTORED,
+            AlertKind.SIM_DOWN,
+            AlertKind.SIM_RESTORED
         )
         val essential = coalesced.filter { it.kind in essentialKinds }
         val room = (SOFT_LIMIT - essential.size).coerceAtLeast(0)

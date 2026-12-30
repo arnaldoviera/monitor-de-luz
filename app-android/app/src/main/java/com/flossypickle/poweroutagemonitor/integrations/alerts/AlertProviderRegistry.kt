@@ -8,6 +8,8 @@ import com.flossypickle.poweroutagemonitor.integrations.alerts.email.ResendEmail
 import com.flossypickle.poweroutagemonitor.integrations.alerts.email.ResendEmailConfigStore
 import com.flossypickle.poweroutagemonitor.integrations.alerts.email.GmailSmtpAlertProvider
 import com.flossypickle.poweroutagemonitor.integrations.alerts.email.GmailSmtpConfigStore
+import com.flossypickle.poweroutagemonitor.integrations.alerts.email.GmailSmtpClient
+import com.flossypickle.poweroutagemonitor.integrations.internet.NetworkProbe
 import com.flossypickle.poweroutagemonitor.integrations.alerts.sms.SmsAlertProvider
 import com.flossypickle.poweroutagemonitor.integrations.alerts.sms.SmsConfigStore
 import com.flossypickle.poweroutagemonitor.integrations.board.OutageBoardPolicy
@@ -90,9 +92,17 @@ internal class AlertProviderRegistry(private val context: Context) {
                 val recipient = config.recipients
                     .firstOrNull { it.equals(destinationId, ignoreCase = true) } ?: return null
                 if (config.enabled) {
+                    val deviceName = MonitorStore(context).settings().deviceName
                     GmailSmtpAlertProvider(config.account, appPassword, recipient,
                         OutageBoardPolicy.viewLink(OutageBoardStore(context).link()),
-                        MonitorStore(context).settings().deviceName)
+                        deviceName,
+                        overMobile = { send ->
+                            NetworkProbe.overMobile(context) { network ->
+                                send(GmailSmtpClient(deviceName) { host, port, timeoutMs ->
+                                    NetworkProbe.socket(network, host, port, timeoutMs)
+                                })
+                            }
+                        })
                 } else null
             }
             ResendEmailConfigStore.PROVIDER_ID -> {

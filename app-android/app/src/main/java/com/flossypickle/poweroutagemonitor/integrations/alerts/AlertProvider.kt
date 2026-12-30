@@ -19,6 +19,10 @@ internal enum class AlertKind {
     SOURCE_RESTORED,
     CHARGER_RESTORED,
     SOURCE_DATA_WARNING,
+    INTERNET_DOWN,
+    INTERNET_RESTORED,
+    SIM_DOWN,
+    SIM_RESTORED,
     HEARTBEAT,
     TEST
 }
