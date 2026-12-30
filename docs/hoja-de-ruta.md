@@ -14,6 +14,7 @@ Este repositorio es público. Acá no van nombres, enlaces del tablero, direccio
 | Guías | `docs/instalar.md`, `docs/uso.md`, `docs/desarrollo.md` |
 | Lista de cambios sobre la app original | `CAMBIOS.md` |
 | Compilación automática | `.github/workflows/compilar.yml`, en la rama `compilacion-github` |
+| Plan de la próxima versión (es9) | `docs/plan-internet.md` |
 
 La rama de trabajo es `compilacion-github`. `main` todavía no tiene la compilación automática.
 
@@ -39,8 +40,20 @@ Versión actual: **1.1.8-es8**.
 |---|---|---|
 | Samsung J7 Prime (Android 8.1) | 1.1.8-es7 | Configurado. Monitoreo apagado a mano: no encenderlo sin que el dueño lo pida. |
 | Samsung Galaxy S10e (Android 12) | 1.1.8-es8 | Instalación nueva del 30/12. Sin configurar, monitoreo apagado. |
+| REDMI Note 15 Pro+ (HyperOS) | Sin la app | Teléfono de pruebas. Tiene activados el modo desarrollador y la depuración USB. |
 
-## Pendiente
+## Próxima versión: 1.1.8-es9
+
+Monitoreo de internet, del chip y reinicio del módem. El plan completo está en [`plan-internet.md`](plan-internet.md): terminado y revisado el 29/12, **sin código escrito todavía**. Nada de esto está en la es8.
+
+- [ ] **Etapa 1.** Internet por wifi, chip y mails. No necesita el relé. Es el próximo paso.
+- [ ] **Etapa 2.** Tablero: hoja nueva **Internet**.
+- [ ] **Etapa 3.** Reinicio del módem con un relé, primero en modo "solo observar".
+- [ ] **Etapa 4.** Medición de velocidad.
+
+Se escribe sobre la rama `compilacion-github`, que compila sola con cada cambio. Antes de empezar conviene resolver los **Datos que faltan** del plan (chip, módem, clave de firma, velocidad, compra del relé).
+
+## Pendiente de la versión actual
 
 En el orden sugerido.
 
@@ -71,13 +84,9 @@ En el orden sugerido.
 - [ ] Decidir dónde guardar la llave de firma. No está en la PC de trabajo ni en GitHub, así que hoy una versión nueva firmada solo se puede armar donde esté la llave (`docs/desarrollo.md`). La versión que compila GitHub lleva firma de desarrollo y no se instala encima.
 - [ ] Traducir los textos que quedan en inglés, si se van a usar esas funciones.
 
-## Ideas sin decidir
-
-Lugar para anotar funciones nuevas antes de empezarlas. Todavía no hay ninguna aprobada.
-
 ## Para retomar desde otra sesión
 
-1. Leer este archivo y la memoria local del proyecto.
+1. Leer este archivo, `plan-internet.md` y la memoria local del proyecto.
 2. Ver en qué versión está cada teléfono (la app lo muestra en sus ajustes).
-3. Seguir por el primer punto sin tildar de **Pendiente**.
+3. Seguir por la etapa 1 de la es9, o por el primer punto sin tildar de **Pendiente de la versión actual**.
 4. Al terminar, tildar lo hecho y actualizar la fecha de arriba.
