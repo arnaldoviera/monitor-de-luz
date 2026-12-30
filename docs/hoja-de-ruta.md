@@ -44,14 +44,35 @@ Versión actual: **1.1.8-es8**.
 
 ## Próxima versión: 1.1.8-es9
 
-Monitoreo de internet, del chip y reinicio del módem. El plan completo está en [`plan-internet.md`](plan-internet.md): terminado y revisado el 29/12, **sin código escrito todavía**. Nada de esto está en la es8.
+Monitoreo de internet, del chip y reinicio del módem. El plan completo está en [`plan-internet.md`](plan-internet.md): terminado y revisado el 29/12. Nada de esto está en la es8.
 
-- [ ] **Etapa 1.** Internet por wifi, chip y mails. No necesita el relé. Es el próximo paso.
-- [ ] **Etapa 2.** Tablero: hoja nueva **Internet**.
+- [x] **Etapa 1.** Internet por wifi, chip y mails. Escrita el 30/12 en la rama `compilacion-github` (carpeta `integrations/internet/`). **Falta probarla en un celular**: ver la lista de abajo.
+- [ ] **Etapa 2.** Tablero: hoja nueva **Internet**. Es el próximo paso de código.
 - [ ] **Etapa 3.** Reinicio del módem con un relé, primero en modo "solo observar".
 - [ ] **Etapa 4.** Medición de velocidad.
 
 Se escribe sobre la rama `compilacion-github`, que compila sola con cada cambio. Antes de empezar conviene resolver los **Datos que faltan** del plan (chip, módem, clave de firma, velocidad, compra del relé).
+
+### Qué hace la etapa 1 y cómo se prueba
+
+Se prende en **Ajustes › Tablero y avisos periódicos › Internet y chip**. Arranca apagada, así que instalar la es9 no cambia nada hasta prenderla.
+
+- Con la luz estable hace 10 minutos, prueba el wifi cada 30 minutos y el chip cada 4 horas. Un fallo solo se reintenta; el mail sale al confirmarse (dos fallos, o tres si el chip no tiene señal).
+- Mails: "se cayó internet", "volvió internet" con la duración, "el chip no tiene datos", "el chip no tiene señal de datos" y "el chip volvió a navegar". Con más de tres caídas en 24 horas manda un solo resumen.
+- Si el wifi está conectado pero sin internet, el mail, la señal de vida y el tablero hacen un segundo intento por el chip.
+- **Probar ahora** muestra en pantalla qué responde cada red, sin mandar mails. **Tiempos cortos de prueba** hace todo diez veces más rápido.
+
+Diferencias con el plan, a propósito: el chip se da por bueno solo si responde el servidor de mail (algunas compañías dejan pasar la prueba web aunque no haya saldo); el diagnóstico de la app todavía no muestra estos datos.
+
+Pruebas en un celular, pendientes:
+
+- [ ] Instalar la es9. El instalador que arma GitHub lleva firma de desarrollo: sirve en un teléfono sin la app (el REDMI) pero no se instala encima de la es7 o la es8. Para actualizar el J7 o el S10e hace falta la clave de firma.
+- [ ] **Probar ahora** con wifi y chip funcionando: los dos tienen que decir "funciona".
+- [ ] Con tiempos cortos: desenchufar el cable de internet del módem dejando el wifi prendido. Tiene que llegar el mail de caída por el chip y, al reconectar, el de vuelta.
+- [ ] Apagar el wifi del celular: el mail tiene que decir que no está conectado al wifi.
+- [ ] Chip sin saldo o con datos apagados: mail del chip.
+- [ ] Cortar la luz en medio de una prueba: no tiene que salir ningún mail de internet.
+- [ ] En el J7 (Android 8.1) y en un Android nuevo: confirmar que Android deja pedir la red móvil con el wifi conectado.
 
 ## Pendiente de la versión actual
 
